@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { normalize, paperLight } from "./paperLight";
 
 const VERT = `
 attribute vec2 a;
@@ -18,6 +19,15 @@ uniform float u_fiber;
 uniform float u_mottle;
 uniform float u_speck;
 uniform float u_scale;
+uniform float u_bump;
+uniform vec3 u_keyDir;
+uniform vec3 u_fillDir;
+uniform vec3 u_keyColor;
+uniform vec3 u_fillColor;
+uniform vec3 u_ambColor;
+uniform float u_keyI;
+uniform float u_fillI;
+uniform float u_ambI;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -45,23 +55,35 @@ float fbm(vec2 p) {
   return v;
 }
 
-void main() {
-  vec2 p = gl_FragCoord.xy / max(u_scale, 0.25);
+float pulp(vec2 p) {
   float fine = fbm(p * 1.6 + 40.0);
   float grit = fbm(p * 3.4 + vec2(12.0, 4.0));
   float along = fbm(vec2(p.x * 0.04, p.y * 0.55));
   float across = fbm(vec2(p.x * 0.42, p.y * 0.05) + 19.0);
+  return fine * 0.55 + grit * 0.35 + along * 0.28 + across * 0.22;
+}
+
+vec3 lit(vec3 n) {
+  float key = max(dot(n, u_keyDir), 0.0);
+  float fill = max(dot(n, u_fillDir), 0.0);
+  return u_ambColor * u_ambI + u_keyColor * u_keyI * key + u_fillColor * u_fillI * fill;
+}
+
+void main() {
+  vec2 p = gl_FragCoord.xy / max(u_scale, 0.25);
+  float h = pulp(p);
+  float hx = pulp(p + vec2(1.0, 0.0)) - pulp(p - vec2(1.0, 0.0));
+  float hy = pulp(p + vec2(0.0, 1.0)) - pulp(p - vec2(0.0, 1.0));
+  vec3 normal = normalize(vec3(-hx * u_bump, -hy * u_bump, 1.0));
   float cloud = fbm(p * 0.03 + 7.0);
-  float n = 0.0;
-  n += u_fiber * 0.55 * (fine - 0.5);
-  n += u_fiber * 0.35 * (grit - 0.5);
-  n += u_fiber * 0.28 * (along - 0.5);
-  n += u_fiber * 0.22 * (across - 0.5);
+  float n = u_fiber * (h - 0.7);
   n += u_mottle * 0.85 * (cloud - 0.5);
   float fleck = smoothstep(0.82, 1.0, hash(floor(p * 1.7)));
   n -= u_speck * 0.28 * fleck;
-  vec3 color = u_color + n * u_strength * 0.2;
-  gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+  vec3 albedo = u_color + n * u_strength * 0.2;
+  vec3 ratio = lit(normal) / max(lit(vec3(0.0, 0.0, 1.0)), vec3(0.001));
+  ratio = clamp(ratio, 0.85, 1.15);
+  gl_FragColor = vec4(clamp(albedo * ratio, 0.0, 1.0), 1.0);
 }
 `;
 
@@ -153,6 +175,17 @@ export default function PaperSheet() {
     const uMottle = gl.getUniformLocation(program, "u_mottle");
     const uSpeck = gl.getUniformLocation(program, "u_speck");
     const uScale = gl.getUniformLocation(program, "u_scale");
+    const uBump = gl.getUniformLocation(program, "u_bump");
+    const uKeyDir = gl.getUniformLocation(program, "u_keyDir");
+    const uFillDir = gl.getUniformLocation(program, "u_fillDir");
+    const uKeyColor = gl.getUniformLocation(program, "u_keyColor");
+    const uFillColor = gl.getUniformLocation(program, "u_fillColor");
+    const uAmbColor = gl.getUniformLocation(program, "u_ambColor");
+    const uKeyI = gl.getUniformLocation(program, "u_keyI");
+    const uFillI = gl.getUniformLocation(program, "u_fillI");
+    const uAmbI = gl.getUniformLocation(program, "u_ambI");
+    const keyDir = normalize(paperLight.key.position);
+    const fillDir = normalize(paperLight.fill.position);
     let last = "";
 
     const draw = () => {
@@ -175,6 +208,15 @@ export default function PaperSheet() {
       gl.uniform1f(uMottle, tune.mottle);
       gl.uniform1f(uSpeck, tune.speck);
       gl.uniform1f(uScale, tune.scale * dpr);
+      gl.uniform1f(uBump, 0.22 * tune.fiber);
+      gl.uniform3f(uKeyDir, keyDir[0], keyDir[1], keyDir[2]);
+      gl.uniform3f(uFillDir, fillDir[0], fillDir[1], fillDir[2]);
+      gl.uniform3f(uKeyColor, paperLight.key.color[0], paperLight.key.color[1], paperLight.key.color[2]);
+      gl.uniform3f(uFillColor, paperLight.fill.color[0], paperLight.fill.color[1], paperLight.fill.color[2]);
+      gl.uniform3f(uAmbColor, paperLight.ambient.color[0], paperLight.ambient.color[1], paperLight.ambient.color[2]);
+      gl.uniform1f(uKeyI, paperLight.key.intensity);
+      gl.uniform1f(uFillI, paperLight.fill.intensity);
+      gl.uniform1f(uAmbI, paperLight.ambient.intensity);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const slope = Math.min(Math.max(tune.tooth, 0), 0.85);
       document.querySelectorAll("#paper-ink feFuncR, #paper-ink feFuncG, #paper-ink feFuncB").forEach((fn) => {

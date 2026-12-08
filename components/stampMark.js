@@ -1,6 +1,8 @@
+import { distantLight, embossLightScale, paperLight } from "./paperLight";
+
 const BLUE = "#093987";
 
-export const EMBOSSED_HELLO = { blur: 2.8, lift: 0.52, shadow: 0.18 };
+export const EMBOSSED_HELLO = { blur: 2.8, lift: 0.9, shadow: 0.19 };
 
 function splitPaths(svg) {
   const paths = svg.match(/<path\b[^>]*fill="#[0-9A-Fa-f]{6}"[^>]*>[\s\S]*?<\/path>/g) || [];
@@ -20,31 +22,43 @@ function splitPaths(svg) {
 }
 
 function embossFilter({ blur, lift, shadow }) {
-  const slope = blur.toFixed(2);
-  const exponent = Math.max(0.5, 1.85 - blur * 0.5).toFixed(2);
-  const shadowBlur = Math.max(0.25, blur * 0.55).toFixed(2);
-  const dx = (1.1 + blur * 1.15).toFixed(2);
-  const dy = (1.3 + blur * 1.3).toFixed(2);
+  const key = distantLight(paperLight.key.position);
+  const fill = distantLight(paperLight.fill.position);
+  const scale = embossLightScale();
+  const bevel = Math.max(0.3, blur).toFixed(2);
+  // Raised lettering in Fragments tilts the normal by about 0.83. Lift 0.52 lands there.
+  const surface = ((lift / 0.52) * 2.4).toFixed(2);
+  const gain = Math.min(2.5, Math.max(0, shadow / 0.18));
+  const intercept = (0.5 * (1 - gain)).toFixed(4);
+  const kdKey = (paperLight.key.intensity * scale).toFixed(3);
+  const kdFill = (paperLight.fill.intensity * scale).toFixed(3);
+  const ambient = (paperLight.ambient.intensity * scale).toFixed(3);
   return `
-  <filter id="paper-emboss" x="-14%" y="-40%" width="128%" height="180%" color-interpolation-filters="sRGB">
+  <filter id="paper-emboss" x="-20%" y="-40%" width="140%" height="180%" color-interpolation-filters="sRGB">
     <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="shape" />
-    <feGaussianBlur in="shape" stdDeviation="${slope}" result="height" />
-    <feComponentTransfer in="height" result="body">
-      <feFuncA type="gamma" amplitude="1" exponent="${exponent}" />
+    <feGaussianBlur in="shape" stdDeviation="${bevel}" result="height" />
+    <feDiffuseLighting in="height" surfaceScale="${surface}" diffuseConstant="${kdKey}" lighting-color="#ffffff" result="keyLit">
+      <feDistantLight azimuth="${key.azimuth.toFixed(2)}" elevation="${key.elevation.toFixed(2)}" />
+    </feDiffuseLighting>
+    <feDiffuseLighting in="height" surfaceScale="${surface}" diffuseConstant="${kdFill}" lighting-color="#ffffff" result="fillLit">
+      <feDistantLight azimuth="${fill.azimuth.toFixed(2)}" elevation="${fill.elevation.toFixed(2)}" />
+    </feDiffuseLighting>
+    <feFlood flood-color="#ffffff" result="ambFlood" />
+    <feComponentTransfer in="ambFlood" result="amb">
+      <feFuncR type="linear" slope="0" intercept="${ambient}" />
+      <feFuncG type="linear" slope="0" intercept="${ambient}" />
+      <feFuncB type="linear" slope="0" intercept="${ambient}" />
     </feComponentTransfer>
-
-    <feOffset in="shape" dx="${dx}" dy="${dy}" result="low" />
-    <feGaussianBlur in="low" stdDeviation="${shadowBlur}" result="lowBlur" />
-    <feComposite in="lowBlur" in2="shape" operator="out" result="lowOut" />
-    <feFlood flood-color="black" flood-opacity="${shadow.toFixed(2)}" result="lowInk" />
-    <feComposite in="lowInk" in2="lowOut" operator="in" result="shade" />
-
-    <feFlood flood-color="white" flood-opacity="${(lift * 0.54).toFixed(2)}" result="faceInk" />
-    <feComposite in="faceInk" in2="body" operator="in" result="face" />
-
+    <feComposite in="keyLit" in2="fillLit" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="both" />
+    <feComposite in="both" in2="amb" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit" />
+    <feComponentTransfer in="lit" result="relief">
+      <feFuncR type="linear" slope="${gain.toFixed(3)}" intercept="${intercept}" />
+      <feFuncG type="linear" slope="${gain.toFixed(3)}" intercept="${intercept}" />
+      <feFuncB type="linear" slope="${gain.toFixed(3)}" intercept="${intercept}" />
+    </feComponentTransfer>
+    <feComposite in="relief" in2="height" operator="in" result="onLetter" />
     <feMerge>
-      <feMergeNode in="shade" />
-      <feMergeNode in="face" />
+      <feMergeNode in="onLetter" />
     </feMerge>
   </filter>
 `;
@@ -61,7 +75,8 @@ export function stampMarkup(svg, mode, tune, { decorative = false } = {}) {
   const label = decorative
     ? `aria-hidden="true"`
     : `role="img" aria-label="${ink ? "Hello World stamped in blue ink" : "Hello World embossed in the paper"}"`;
-  return `<svg class="stamp-mark" viewBox="0 0 980 276" width="100%" overflow="visible" ${label}>
+  const finish = ink ? "stamp-ink" : "stamp-emboss";
+  return `<svg class="stamp-mark ${finish}" viewBox="0 0 980 276" width="100%" overflow="visible" ${label}>
   <defs>
     ${ink ? edge : embossFilter(tune)}
     ${

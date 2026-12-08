@@ -16,7 +16,9 @@
      --paper-mottle    soft clouds
      --paper-speck     tiny flecks
      --paper-scale     size of the fiber
-     --ink-tooth       how much of that tooth shows inside the type (0 is flat ink) */
+     --ink-tooth       how much of that tooth shows inside the type (0 is flat ink)
+     The light on the sheet and the emboss is components/paperLight.js:
+     a warm key from the upper left, a weaker fill from the upper right, and ambient. */
   --paper-strength: 1.2;
   --ink-tooth: 1;
   --paper-fiber: 0.5;
@@ -60,13 +62,12 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
 }
 
 body > :not(.paper-sheet):not(.paper-ink-def) {
   position: relative;
-  z-index: 1;
 }
 
 .paper-ink-def {
@@ -789,9 +790,8 @@ p {
   transform: rotate(-0.35deg);
 }
 
-.home-emboss .stamp-mark,
-.stamp-sheet.is-emboss .stamp-mark {
-  mix-blend-mode: soft-light;
+.stamp-emboss {
+  mix-blend-mode: overlay;
 }
 
 @media (max-width: 720px) {
