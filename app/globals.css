@@ -162,14 +162,6 @@ img {
   margin: 0 0 0 calc(50% - 50vw);
 }
 
-.home-terrain {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
 .home-landscape img {
   position: relative;
   display: block;
@@ -194,11 +186,12 @@ img {
 }
 
 .home-landscape-art img,
-.home-landscape-art .home-terrain {
+.home-landscape-art .home-landscape-mark {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  display: block;
 }
 
 .page-about {
@@ -230,10 +223,13 @@ img {
   text-decoration: none;
 }
 
-.logo img {
+.logo .logo-mark {
   display: block;
-  height: 52px;
+  height: 80px;
   width: auto;
+  /* Horseshoe weight, in the drawing's own units. 0 is the drawn line.
+     Positive thickens it. Negative thins it. Try 12, then reload is not required. */
+  --logo-thickness: 8;
 }
 
 .site-nav {

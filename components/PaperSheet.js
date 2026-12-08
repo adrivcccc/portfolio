@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { normalize, paperLight } from "./paperLight";
+import { distantLight, normalize, paperLight } from "./paperLight";
 
 const VERT = `
 attribute vec2 a;
@@ -28,6 +28,9 @@ uniform vec3 u_ambColor;
 uniform float u_keyI;
 uniform float u_fillI;
 uniform float u_ambI;
+uniform vec3 u_flash;
+uniform float u_reach;
+uniform float u_follow;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -83,7 +86,14 @@ void main() {
   vec3 albedo = u_color + n * u_strength * 0.2;
   vec3 ratio = lit(normal) / max(lit(vec3(0.0, 0.0, 1.0)), vec3(0.001));
   ratio = clamp(ratio, 0.85, 1.15);
-  gl_FragColor = vec4(clamp(albedo * ratio, 0.0, 1.0), 1.0);
+  vec3 still = albedo * ratio;
+
+  vec2 toLight = u_flash.xy - gl_FragCoord.xy;
+  float horiz = length(toLight);
+  float sigma = max(u_reach, 1.0);
+  float pool = exp(-(horiz * horiz) / (2.0 * sigma * sigma));
+  vec3 flash = albedo * mix(0.86, 1.0, pool) + vec3(0.03, 0.022, 0.012) * pool;
+  gl_FragColor = vec4(clamp(mix(still, flash, u_follow), 0.0, 1.0), 1.0);
 }
 `;
 
@@ -184,22 +194,51 @@ export default function PaperSheet() {
     const uKeyI = gl.getUniformLocation(program, "u_keyI");
     const uFillI = gl.getUniformLocation(program, "u_fillI");
     const uAmbI = gl.getUniformLocation(program, "u_ambI");
+    const uFlash = gl.getUniformLocation(program, "u_flash");
+    const uReach = gl.getUniformLocation(program, "u_reach");
+    const uFollow = gl.getUniformLocation(program, "u_follow");
     const keyDir = normalize(paperLight.key.position);
     const fillDir = normalize(paperLight.fill.position);
+    const homeDir = normalize(paperLight.key.position);
     let last = "";
+    let pointer = null;
+    let follow = 0;
+    let flashX = window.innerWidth * 0.22;
+    let flashY = window.innerHeight * 0.18;
+    let raf = 0;
 
-    const draw = () => {
+    const applyLogoThickness = () => {
+      const mark = document.querySelector(".logo-mark");
+      const morph = document.getElementById("logo-thickness");
+      if (!mark || !morph) return;
+      const value = parseFloat(getComputedStyle(mark).getPropertyValue("--logo-thickness"));
+      const amount = Number.isFinite(value) ? value : 0;
+      const operator = amount < 0 ? "erode" : "dilate";
+      const radius = String(Math.abs(amount));
+      if (morph.getAttribute("operator") === operator && morph.getAttribute("radius") === radius) return;
+      morph.setAttribute("operator", operator);
+      morph.setAttribute("radius", radius);
+      const group = mark.querySelector("[filter]");
+      if (!group) return;
+      const url = group.getAttribute("filter");
+      group.setAttribute("filter", "none");
+      group.setAttribute("filter", url);
+    };
+
+    const paint = (force) => {
+      applyLogoThickness();
       const tune = readTune();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
       const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
       const key = `${width}x${height}:${tune.color.join(",")}:${tune.strength}:${tune.tooth}:${tune.fiber}:${tune.mottle}:${tune.speck}:${tune.scale}`;
-      if (key === last) return;
-      last = key;
+      if (!force && key === last && follow === 0) return;
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
+      const scaleX = canvas.width / Math.max(window.innerWidth, 1);
+      const scaleY = canvas.height / Math.max(window.innerHeight, 1);
       gl.viewport(0, 0, width, height);
       gl.uniform2f(uRes, width, height);
       gl.uniform3f(uColor, tune.color[0], tune.color[1], tune.color[2]);
@@ -217,7 +256,12 @@ export default function PaperSheet() {
       gl.uniform1f(uKeyI, paperLight.key.intensity);
       gl.uniform1f(uFillI, paperLight.fill.intensity);
       gl.uniform1f(uAmbI, paperLight.ambient.intensity);
+      gl.uniform3f(uFlash, flashX * scaleX, (window.innerHeight - flashY) * scaleY, Math.min(window.innerWidth, window.innerHeight) * 0.45 * dpr);
+      gl.uniform1f(uReach, Math.min(width, height) * 0.48);
+      gl.uniform1f(uFollow, follow);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (key === last) return;
+      last = key;
       const slope = Math.min(Math.max(tune.tooth, 0), 0.85);
       document.querySelectorAll("#paper-ink feFuncR, #paper-ink feFuncG, #paper-ink feFuncB").forEach((fn) => {
         fn.setAttribute("slope", String(slope));
@@ -227,13 +271,77 @@ export default function PaperSheet() {
       if (turbulence) turbulence.setAttribute("baseFrequency", String(0.85 / Math.max(tune.scale, 0.25)));
     };
 
-    draw();
-    const observer = new ResizeObserver(draw);
+    const aimEmboss = () => {
+      document.querySelectorAll(".stamp-emboss .emboss-key").forEach((light) => {
+        const mark = light.ownerSVGElement;
+        if (!mark) return;
+        const box = mark.getBoundingClientRect();
+        const dx = flashX - (box.left + box.width / 2);
+        const dy = box.top + box.height / 2 - flashY;
+        const z = Math.min(window.innerWidth, window.innerHeight) * 0.45;
+        const live = normalize([dx, dy, z]);
+        const mixed = normalize([
+          homeDir[0] * (1 - follow) + live[0] * follow,
+          homeDir[1] * (1 - follow) + live[1] * follow,
+          homeDir[2] * (1 - follow) + live[2] * follow,
+        ]);
+        const angles = distantLight(mixed);
+        const nextAz = angles.azimuth.toFixed(2);
+        const nextEl = angles.elevation.toFixed(2);
+        if (light.getAttribute("azimuth") === nextAz && light.getAttribute("elevation") === nextEl) return;
+        light.setAttribute("azimuth", nextAz);
+        light.setAttribute("elevation", nextEl);
+        const group = mark.querySelector("[filter]");
+        if (!group) return;
+        const url = group.getAttribute("filter");
+        group.setAttribute("filter", "none");
+        group.setAttribute("filter", url);
+      });
+    };
+
+    const tick = () => {
+      raf = 0;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const targetFollow = !reduce && pointer ? 1 : 0;
+      const aim = pointer || { x: window.innerWidth * 0.22, y: window.innerHeight * 0.18 };
+      follow += (targetFollow - follow) * 0.16;
+      flashX += (aim.x - flashX) * 0.22;
+      flashY += (aim.y - flashY) * 0.22;
+      if (Math.abs(targetFollow - follow) < 0.004) follow = targetFollow;
+      paint(true);
+      aimEmboss();
+      const settled =
+        follow === targetFollow && Math.hypot(aim.x - flashX, aim.y - flashY) < 0.6;
+      if (!settled) raf = window.requestAnimationFrame(tick);
+    };
+
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(tick);
+    };
+    const onMove = (event) => {
+      if (event.pointerType === "touch") return;
+      pointer = { x: event.clientX, y: event.clientY };
+      schedule();
+    };
+    const onLeave = () => {
+      pointer = null;
+      schedule();
+    };
+
+    paint(false);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    const observer = new ResizeObserver(() => paint(follow > 0));
     observer.observe(canvas);
-    const timer = window.setInterval(draw, 400);
+    const timer = window.setInterval(() => paint(follow > 0), 400);
 
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+      if (raf) window.cancelAnimationFrame(raf);
       observer.disconnect();
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);

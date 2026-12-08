@@ -1,8 +1,7 @@
 import { readFileSync } from "fs";
 import path from "path";
 import Header from "../components/Header";
-import { terrainHeight, terrainPath, terrainWidth } from "../components/homeTerrain";
-import { EMBOSSED_HELLO, stampMarkup } from "../components/stampMark";
+import { drawingEmbossMarkup, EMBOSSED_HELLO, stampMarkup } from "../components/stampMark";
 
 export default function HomePage() {
   const wordmark = readFileSync(path.join(process.cwd(), "app/fonts/hello-world-stamped.svg"), "utf8");
@@ -32,15 +31,16 @@ export default function HomePage() {
       </section>
       <figure className="home-landscape">
         <div className="home-landscape-art">
-          <svg
-            className="home-terrain"
-            viewBox={`0 0 ${terrainWidth} ${terrainHeight}`}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path fill="var(--paper)" d={terrainPath} />
-          </svg>
-          <img src="/imgs/forest-horse.png" alt="Horses running across a desert plain" />
+          <span
+            dangerouslySetInnerHTML={{
+              __html: drawingEmbossMarkup("/imgs/forest-horse.svg", {
+                width: 2172,
+                height: 525,
+                label: "Horses running across a desert plain",
+                tune: EMBOSSED_HELLO,
+              }),
+            }}
+          />
         </div>
       </figure>
     </main>

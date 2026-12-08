@@ -2,7 +2,7 @@ import { distantLight, embossLightScale, paperLight } from "./paperLight";
 
 const BLUE = "#093987";
 
-export const EMBOSSED_HELLO = { blur: 2.8, lift: 0.9, shadow: 0.19 };
+export const EMBOSSED_HELLO = { blur: 2.8, lift: 1, shadow: 0.2 };
 
 function splitPaths(svg) {
   const paths = svg.match(/<path\b[^>]*fill="#[0-9A-Fa-f]{6}"[^>]*>[\s\S]*?<\/path>/g) || [];
@@ -21,24 +21,36 @@ function splitPaths(svg) {
   return { trace, holes };
 }
 
-function embossFilter({ blur, lift, shadow }) {
+function embossFilter(
+  { blur, lift, shadow },
+  { id = "paper-emboss", source = "luminance", region = "-20% -40% 140% 180%", relief = 1, thicknessId = "" } = {},
+) {
   const key = distantLight(paperLight.key.position);
   const fill = distantLight(paperLight.fill.position);
   const scale = embossLightScale();
   const bevel = Math.max(0.3, blur).toFixed(2);
   // Raised lettering in Fragments tilts the normal by about 0.83. Lift 0.52 lands there.
-  const surface = ((lift / 0.52) * 2.4).toFixed(2);
-  const gain = Math.min(2.5, Math.max(0, shadow / 0.18));
+  const surface = ((lift / 0.52) * 2.4 * relief).toFixed(2);
+  const gain = Math.min(4, Math.max(0, (shadow / 0.18) * relief));
   const intercept = (0.5 * (1 - gain)).toFixed(4);
   const kdKey = (paperLight.key.intensity * scale).toFixed(3);
   const kdFill = (paperLight.fill.intensity * scale).toFixed(3);
   const ambient = (paperLight.ambient.intensity * scale).toFixed(3);
+  const [rx, ry, rw, rh] = region.split(" ");
+  const shape =
+    source === "alpha" ? "" : `<feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="shape" />`;
+  const bodyIn = source === "alpha" ? "SourceAlpha" : "shape";
+  const morph = thicknessId
+    ? `<feMorphology id="${thicknessId}" in="${bodyIn}" operator="dilate" radius="0" result="body" />`
+    : "";
+  const height = `${shape}
+    ${morph}
+    <feGaussianBlur in="${thicknessId ? "body" : bodyIn}" stdDeviation="${bevel}" result="height" />`;
   return `
-  <filter id="paper-emboss" x="-20%" y="-40%" width="140%" height="180%" color-interpolation-filters="sRGB">
-    <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="shape" />
-    <feGaussianBlur in="shape" stdDeviation="${bevel}" result="height" />
+  <filter id="${id}" x="${rx}" y="${ry}" width="${rw}" height="${rh}" color-interpolation-filters="sRGB">
+    ${height}
     <feDiffuseLighting in="height" surfaceScale="${surface}" diffuseConstant="${kdKey}" lighting-color="#ffffff" result="keyLit">
-      <feDistantLight azimuth="${key.azimuth.toFixed(2)}" elevation="${key.elevation.toFixed(2)}" />
+      <feDistantLight class="emboss-key" azimuth="${key.azimuth.toFixed(2)}" elevation="${key.elevation.toFixed(2)}" />
     </feDiffuseLighting>
     <feDiffuseLighting in="height" surfaceScale="${surface}" diffuseConstant="${kdFill}" lighting-color="#ffffff" result="fillLit">
       <feDistantLight azimuth="${fill.azimuth.toFixed(2)}" elevation="${fill.elevation.toFixed(2)}" />
@@ -62,6 +74,26 @@ function embossFilter({ blur, lift, shadow }) {
     </feMerge>
   </filter>
 `;
+}
+
+export function iconEmbossMarkup(svg, tune, { filterId }) {
+  const viewBox = (svg.match(/viewBox="([^"]+)"/) || [null, "0 0 496 528"])[1];
+  const { trace, holes } = splitPaths(svg);
+  return `<svg class="logo-mark stamp-emboss" viewBox="${viewBox}" aria-hidden="true">
+  <defs>
+    ${embossFilter(tune, { id: filterId, thicknessId: "logo-thickness" })}
+  </defs>
+  <g filter="url(#${filterId})">${trace.join("")}${holes.join("")}</g>
+</svg>`;
+}
+
+export function drawingEmbossMarkup(src, { width, height, label, tune }) {
+  return `<svg class="home-landscape-mark stamp-emboss" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
+  <defs>
+    ${embossFilter(tune, { id: "landscape-emboss", source: "alpha", region: "-6% -16% 112% 132%", relief: 2 })}
+  </defs>
+  <image href="${src}" width="${width}" height="${height}" filter="url(#landscape-emboss)" />
+</svg>`;
 }
 
 export function stampMarkup(svg, mode, tune, { decorative = false } = {}) {
