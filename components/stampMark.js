@@ -21,7 +21,7 @@ function splitPaths(svg) {
   return { trace, holes };
 }
 
-function embossFilter(
+export function embossFilter(
   { blur, lift, shadow },
   { id = "paper-emboss", source = "luminance", region = "-20% -40% 140% 180%", relief = 1, thicknessId = "" } = {},
 ) {
