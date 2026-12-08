@@ -6,8 +6,8 @@ Fill in the values below. Leave a row blank if it does not apply.
 
 | Role | Family | Weights | File or source | Notes |
 |---|---|---|---|---|
-| Body | RockyRegular  |  |  |  |
-| Headings | VremenaGrotesk |  |  |  |
+| Body | apercu-mono-pro |  |  |  |
+| Headings | Noto-Serif-Display-SemiCondensed-ExtraLight |  |  |  |
 | Accent / display |  |  |  |  |
 
 Where the files live, if they are local:
@@ -20,14 +20,14 @@ app/fonts/
 
 | Role | Value | Used for |
 |---|---|---|
-| Home-Background | blue: #093987 | Homepage Page background |
-| Background | cream: #f3e8cb | Any other background that is not the Homepage |
-| Home-Text | whiteish: #e5f1fb | Body and headings in Homepage |
-| Text | blue: #093987 | Body and headings that are not in the homepage |
-| Muted text |  | Secondary text |
+| Home-Background | #e2e1dc | Homepage Page background |
+| Background | #e2e1dc | Any other background that is not the Homepage |
+| Home-Text | #1f1c1b | Body and headings in Homepage |
+| Text | #1f1c1b | Body and headings that are not in the homepage |
+| Muted text | #494242  | Secondary text |
 | Line |  | Borders and rules |
 | Surface |  | Cards, wells, placeholders |
-| Home-Button | cream: #f3e8cb | Homepage Button background |
+| Home-Button | blue: #093987 | Homepage Button background |
 | Button |  blue: #093987 | Button background that is not on the Homepage |
 | Accent |  | Highlights and links |
 |  |  |  |

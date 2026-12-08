@@ -6,18 +6,20 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <main className="page page-home">
-      <Header home />
+      <Header />
       <section className="hero">
         <div className="intro">
-          <h1>Adriana Vásquez</h1>
-          <p className="location">Oaxaca, Mexico · Based in London</p>
+          <h1>Hello World,</h1>
           <p className="lede">
-            Hey there, I’m Adriana. I have a background in Physics and recently completed a Master’s
-            degree at Imperial College London, where I pivoted into Electrical Engineering.
+            I’m Adriana, a phycisist and electrical engineer based in London.
           </p>
           <p>
-            I love museums, parks, restaurants, climbing, and spending time outdoors. I’m obsessed with
-            animals and nature, and my long-term goal is to own a farm.
+            I engineer chips for trading, build software to improve how people experience reading online,
+            design AI and ML models, and run my own baking business.
+          </p>  
+          <p>
+            I'm intensly interested in the world around me and am a builder at my core.
+            I love art and nature and therefore care a lot about introducing beauty and simplicity into everything I create.
           </p>
           <ContactLine />
           <div className="cta-row">
@@ -37,9 +39,9 @@ export default function HomePage() {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path fill="#f3e8cb" d={terrainPath} />
+          <path fill="var(--paper)" d={terrainPath} />
         </svg>
-        <img src="/imgs/wild-horses-transparent-2.png" alt="Horses running across a desert plain" />
+        <img src="/imgs/wild-horses-transparent.png" alt="Horses running across a desert plain" />
       </figure>
     </main>
   );

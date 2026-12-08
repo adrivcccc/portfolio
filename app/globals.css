@@ -1,34 +1,83 @@
 :root {
-  --ink: #171717;
-  --muted: #666666;
+  --paper: #e2e1dc;
+  --ink: #1f1c1b;
+  --muted: #494242;
   --line: #b8b8b8;
   --well: #e8e8e8;
-  --button: #f4f4f4;
+  --button: #093987;
+  --button-text: var(--paper);
   --content: 1264px;
   /* 0 is flat. Raise toward 1 for heavier print grain. */
   --grain-opacity: 0;
+
+  /* Paper sheet. Separate from the grain overlay above.
+     --paper-strength  how much the sheet moves off a flat color (0 is flat)
+     --paper-fiber     fine pulp
+     --paper-mottle    soft clouds
+     --paper-speck     tiny flecks
+     --paper-scale     size of the fiber
+     --ink-tooth       how much of that tooth shows inside the type (0 is flat ink) */
+  --paper-strength: 1;
+  --ink-tooth: 1;
+  --paper-fiber: 0.5;
+  --paper-mottle: 0;
+  --paper-speck: 1;
+  --paper-scale: 0.8;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--paper);
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
-  background: #ffffff;
   color: var(--ink);
 }
 
+body {
+  background: transparent;
+}
+
 body:has(.page-home) {
-  background: #093987;
+  background: transparent;
 }
 
 body {
-  font-family: var(--font-body), "Rocky", serif;
+  isolation: isolate;
+  font-family: var(--font-body), "Apercu Mono Pro", ui-monospace, monospace;
   font-weight: 400;
   line-height: 1.4;
+}
+
+.paper-sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+body > :not(.paper-sheet):not(.paper-ink-def) {
+  position: relative;
+  z-index: 1;
+}
+
+.paper-ink-def {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.page :is(h1, h2, h3, p, .site-nav a, .cv-role, .cv-toggle, .cv-dates, .cv-note, .site-footer, .contact-line) {
+  filter: url("#paper-ink");
 }
 
 body::after {
@@ -47,8 +96,8 @@ body::after {
 h1,
 h2,
 .cv-role {
-  font-family: var(--font-heading), "Vremena Grotesk", sans-serif;
-  font-weight: 700;
+  font-family: var(--font-heading), "Noto Serif Display", serif;
+  font-weight: 200;
 }
 
 a {
@@ -78,39 +127,8 @@ img {
   gap: 52px;
   min-height: 100vh;
   padding-bottom: 0;
-  background: #093987;
-  color: #e5f1fb;
-}
-
-.page-home .site-header,
-.page-home .location {
-  color: #e5f1fb;
-}
-
-.page-home .site-header {
-  border: none;
-  padding: 0;
-}
-
-.page-home .logo {
-  line-height: 0;
-  flex-shrink: 0;
-}
-
-.page-home .logo img {
-  display: block;
-  height: 52px;
-  width: auto;
-}
-
-.page-home .cta {
-  background: #f3e8cb;
-  color: #093987;
-  border-color: #e4d3a8;
-}
-
-.page-home .cta:hover {
-  background: #e8d7ad;
+  background: transparent;
+  color: var(--ink);
 }
 
 .page-home .hero {
@@ -149,16 +167,21 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border: 1px solid var(--line);
-  padding: 8px 16px 16px;
+  border: none;
+  padding: 0;
   color: var(--ink);
 }
 
 .logo {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1;
+  line-height: 0;
+  flex-shrink: 0;
   text-decoration: none;
+}
+
+.logo img {
+  display: block;
+  height: 52px;
+  width: auto;
 }
 
 .site-nav {
@@ -302,17 +325,18 @@ p {
 .cta {
   width: 260px;
   background: var(--button);
-  border: 1px solid var(--line);
+  border: 1px solid var(--button);
   padding: 18px 20px;
   font-size: 18px;
   font-weight: 600;
   text-decoration: none;
-  color: var(--ink);
+  color: var(--button-text);
 }
 
 .cta:hover {
   text-decoration: none;
-  background: #ececec;
+  background: #072c68;
+  border-color: #072c68;
 }
 
 .page-intro {
@@ -619,6 +643,44 @@ p {
   .project-card {
     max-width: none;
   }
+}
+
+.stamp-draft {
+  min-height: 100vh;
+  align-items: center;
+  gap: 56px;
+  background: transparent;
+}
+
+.stamp-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.stamp-switch button {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 16px;
+  border: 1px solid var(--button);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.stamp-switch button[aria-pressed="true"] {
+  background: var(--button);
+  color: var(--button-text);
+}
+
+.stamp-sheet {
+  width: min(920px, 100%);
+}
+
+.stamp-mark {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(-0.35deg);
 }
 
 @media (max-width: 720px) {

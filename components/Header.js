@@ -1,10 +1,10 @@
 import Link from "next/link";
 
-export default function Header({ current, home }) {
+export default function Header({ current }) {
   return (
     <header className="site-header">
       <Link href="/" className="logo">
-        {home ? <img src="/imgs/potrito.png" alt="Adriana Vasquez" /> : "AV"}
+        <img src="/imgs/potrito.png" alt="Adriana Vasquez" />
       </Link>
       <nav className="site-nav" aria-label="Primary">
         <Link
@@ -21,6 +21,14 @@ export default function Header({ current, home }) {
         >
           About
         </Link>
+        <Link
+          href="/contact"
+          className={current === "contact" ? "is-current" : undefined}
+          aria-current={current === "contact" ? "page" : undefined}
+        >
+          Contact
+        </Link>
+        
       </nav>
     </header>
   );

@@ -1,28 +1,29 @@
 import { Bodoni_Moda } from "next/font/google";
 import localFont from "next/font/local";
+import PaperSheet from "../components/PaperSheet";
 import "./globals.css";
 
 const body = localFont({
-  src: "./fonts/RockyRegular/RockyRegular.ttf",
-  weight: "400",
-  style: "normal",
+  src: [
+    {
+      path: "./fonts/apercu-mono-pro/ApercuMonoProRegular.ttf",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/apercu-mono-pro/ApercuMonoProBold.ttf",
+      weight: "700",
+      style: "normal",
+    },
+  ],
   variable: "--font-body",
   display: "swap",
 });
 
 const heading = localFont({
-  src: [
-    {
-      path: "./fonts/VremenaGrotesk/vremena-grotesk/VremenaGrotesk.otf",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "./fonts/VremenaGrotesk/vremena-grotesk/VremenaGroteskBold.otf",
-      weight: "700",
-      style: "normal",
-    },
-  ],
+  src: "./fonts/Noto-Serif-Display-SemiCondensed-ExtraLight/NotoSerifDisplay-SemiCondensedExtraLight.ttf",
+  weight: "200",
+  style: "normal",
   variable: "--font-heading",
   display: "swap",
 });
@@ -42,7 +43,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${body.variable} ${heading.variable} ${bodoni.variable}`}>
-      <body>{children}</body>
+      <body>
+        <PaperSheet />
+        {children}
+      </body>
     </html>
   );
 }
