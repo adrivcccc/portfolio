@@ -1,23 +1,36 @@
-import FragmentsPreview from "./FragmentsPreview";
-import ProjectEmbed from "./ProjectEmbed";
-import ProjectLinks from "./ProjectLinks";
+import Link from "next/link";
 
 export default function ProjectCard({ project }) {
+  const href = `/projects/${project.id}`;
+
   return (
     <article className="project-card">
-      <div className="card-media">
-        {project.media === "fragments" ? <FragmentsPreview /> : null}
+      <Link href={href} className="card-media" aria-label={project.title}>
+        {project.media === "fragments" ? (
+          <span className="fragments-pair">
+            <video
+              src="/imgs/queue-scroll-transparent.webm"
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+            />
+            <img src="/imgs/shelf-3-lab-notebooks.png" alt="" />
+          </span>
+        ) : null}
         {project.media === "icon" ? (
           <img className="card-icon" src={project.icon} alt={project.iconAlt} />
         ) : null}
-      </div>
-      <h2>{project.title}</h2>
+        {project.media === "figure" ? (
+          <img className="card-figure" src={project.icon} alt={project.iconAlt} />
+        ) : null}
+      </Link>
       <p className="card-meta">
-        {project.role} · {project.dates}
+        <Link href={href}>
+          {project.role} · {project.dates}
+        </Link>
       </p>
-      <p className="card-summary">{project.summary}</p>
-      <ProjectLinks links={project.links} />
-      {project.embed ? <ProjectEmbed kind={project.embed} /> : null}
     </article>
   );
 }

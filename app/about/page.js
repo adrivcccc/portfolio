@@ -1,6 +1,5 @@
 import ContactLine from "../../components/ContactLine";
 import CvEntry from "../../components/CvEntry";
-import Footer from "../../components/Footer";
 import Header from "../../components/Header";
 import { cvEntries, projectById } from "../../lib/content";
 
@@ -41,7 +40,6 @@ export default function AboutPage() {
           ))}
         </div>
       </section>
-      <Footer />
     </main>
   );
 }
