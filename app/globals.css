@@ -17,12 +17,12 @@
      --paper-speck     tiny flecks
      --paper-scale     size of the fiber
      --ink-tooth       how much of that tooth shows inside the type (0 is flat ink) */
-  --paper-strength: 1;
+  --paper-strength: 1.2;
   --ink-tooth: 1;
   --paper-fiber: 0.5;
   --paper-mottle: 0;
   --paper-speck: 1;
-  --paper-scale: 0.8;
+  --paper-scale: 0.6;
 }
 
 * {
@@ -76,7 +76,7 @@ body > :not(.paper-sheet):not(.paper-ink-def) {
   overflow: hidden;
 }
 
-.page :is(h1, h2, h3, p, .site-nav a, .cv-role, .cv-toggle, .cv-dates, .cv-note, .site-footer, .contact-line) {
+.page :is(h1:not(.home-emboss), h2, h3, p, .site-nav a, .cv-role, .cv-toggle, .cv-dates, .cv-note, .site-footer, .contact-line) {
   filter: url("#paper-ink");
 }
 
@@ -124,16 +124,35 @@ img {
 }
 
 .page-home {
-  gap: 52px;
-  min-height: 100vh;
-  padding-bottom: 0;
+  gap: clamp(12px, 1.8vh, 28px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: clamp(16px, 2vh, 36px) 88px 0;
+  justify-content: flex-start;
   background: transparent;
   color: var(--ink);
 }
 
 .page-home .hero {
-  flex: 1;
+  flex: 0 0 auto;
   justify-content: center;
+  width: 100%;
+}
+
+.page-home .intro {
+  --mark: 420px;
+  gap: clamp(8px, 1.2vh, 16px);
+  padding: 0;
+  margin-inline: auto;
+}
+
+.page-home .intro > p {
+  margin-left: calc(var(--mark) * 0.0374);
+}
+
+.page-home .intro > p:not(.contact-line) {
+  text-align: justify;
 }
 
 .home-landscape {
@@ -157,6 +176,30 @@ img {
   height: auto;
 }
 
+.page-home .home-landscape {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  container-type: size;
+}
+
+.home-landscape-art {
+  position: relative;
+  width: min(100%, calc(100cqh * 2172 / 525));
+  max-height: 100%;
+  aspect-ratio: 2172 / 525;
+}
+
+.home-landscape-art img,
+.home-landscape-art .home-terrain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .page-about {
   gap: 30px;
 }
@@ -170,6 +213,14 @@ img {
   border: none;
   padding: 0;
   color: var(--ink);
+}
+
+.page-home .site-header {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding-inline: 28px;
+  box-sizing: border-box;
 }
 
 .logo {
@@ -187,8 +238,8 @@ img {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 28px;
-  font-size: 16px;
+  gap: 30px;
+  font-size: 14px;
 }
 
 .site-nav a {
@@ -264,6 +315,15 @@ p {
   letter-spacing: -0.03em;
 }
 
+.home-emboss {
+  width: min(510px, 100%);
+  line-height: 0;
+}
+
+.home-emboss-mark {
+  display: block;
+}
+
 .about-copy h1,
 .page-intro h1 {
   font-size: 48px;
@@ -277,20 +337,20 @@ p {
 }
 
 .lede {
-  font-size: 20px;
+  font-size: 14px;
 }
 
 .intro p,
 .about-copy p {
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .intro .lede {
-  font-size: 20px;
+  font-size: 14px;
 }
 
 .contact-line {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -615,9 +675,21 @@ p {
   color: var(--muted);
 }
 
+@media (min-width: 721px) {
+  html:has(.page-home),
+  body:has(.page-home) {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
 @media (max-width: 1180px) {
   .page {
     padding: 28px 28px 56px;
+  }
+
+  .page-home {
+    padding: clamp(16px, 2vh, 28px) 28px 0;
   }
 
   .hero,
@@ -652,9 +724,43 @@ p {
   background: transparent;
 }
 
+.stamp-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
 .stamp-switch {
   display: flex;
   gap: 8px;
+}
+
+.stamp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 22px;
+  width: min(640px, 100%);
+}
+
+.stamp-controls label {
+  display: grid;
+  grid-template-columns: 64px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+  width: min(280px, 100%);
+  font-size: 13px;
+}
+
+.stamp-controls input[type="range"] {
+  width: 100%;
+  accent-color: var(--button);
+}
+
+.stamp-controls span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .stamp-switch button {
@@ -683,9 +789,33 @@ p {
   transform: rotate(-0.35deg);
 }
 
+.home-emboss .stamp-mark,
+.stamp-sheet.is-emboss .stamp-mark {
+  mix-blend-mode: soft-light;
+}
+
 @media (max-width: 720px) {
   .page {
     padding: 20px 16px 48px;
+  }
+
+  .page-home {
+    height: auto;
+    min-height: 0;
+    padding: 20px 16px 0;
+    gap: 28px;
+  }
+
+  .page-home .home-landscape {
+    display: block;
+    flex: none;
+    container-type: normal;
+  }
+
+  .home-landscape-art {
+    width: 100%;
+    height: auto;
+    max-height: none;
   }
 
   .intro h1 {
@@ -708,5 +838,12 @@ p {
 
   .site-header {
     align-items: flex-start;
+  }
+
+  .page-home .site-header {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    padding-inline: 0;
   }
 }
