@@ -90,7 +90,7 @@ export function iconEmbossMarkup(svg, tune, { filterId }) {
 export function drawingEmbossMarkup(src, { width, height, label, tune }) {
   return `<svg class="home-landscape-mark stamp-emboss" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">
   <defs>
-    ${embossFilter(tune, { id: "landscape-emboss", source: "alpha", region: "-6% -16% 112% 132%", relief: 2 })}
+    ${embossFilter(tune, { id: "landscape-emboss", source: "alpha", region: "-6% -16% 112% 132%", relief: 1.5 })}
   </defs>
   <image href="${src}" width="${width}" height="${height}" filter="url(#landscape-emboss)" />
 </svg>`;

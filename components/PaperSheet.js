@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { distantLight, normalize, paperLight } from "./paperLight";
+import { distantLight, embossBodyIntercept, normalize, paperLight } from "./paperLight";
 
 const VERT = `
 attribute vec2 a;
@@ -288,9 +288,32 @@ export default function PaperSheet() {
         const angles = distantLight(mixed);
         const nextAz = angles.azimuth.toFixed(2);
         const nextEl = angles.elevation.toFixed(2);
-        if (light.getAttribute("azimuth") === nextAz && light.getAttribute("elevation") === nextEl) return;
-        light.setAttribute("azimuth", nextAz);
-        light.setAttribute("elevation", nextEl);
+        const aimChanged = light.getAttribute("azimuth") !== nextAz || light.getAttribute("elevation") !== nextEl;
+        if (aimChanged) {
+          light.setAttribute("azimuth", nextAz);
+          light.setAttribute("elevation", nextEl);
+        }
+        const filter = light.closest("filter");
+        const fillLight = [...filter.querySelectorAll("feDistantLight")].find((node) => node !== light);
+        const relief = filter.querySelector('feComponentTransfer[result="relief"]');
+        const amb = filter.querySelector('feComponentTransfer[result="amb"] feFuncR');
+        if (!fillLight || !relief || !amb) return;
+        const gain = parseFloat(relief.querySelector("feFuncR").getAttribute("slope")) || 0;
+        const intercept = embossBodyIntercept(
+          angles.elevation,
+          parseFloat(light.parentElement.getAttribute("diffuseConstant")) || 0,
+          parseFloat(fillLight.parentElement.getAttribute("diffuseConstant")) || 0,
+          parseFloat(fillLight.getAttribute("elevation")) || 0,
+          parseFloat(amb.getAttribute("intercept")) || 0,
+          gain,
+        ).toFixed(4);
+        let balanced = false;
+        relief.querySelectorAll("feFuncR, feFuncG, feFuncB").forEach((fn) => {
+          if (fn.getAttribute("intercept") === intercept) return;
+          fn.setAttribute("intercept", intercept);
+          balanced = true;
+        });
+        if (!aimChanged && !balanced) return;
         const group = mark.querySelector("[filter]");
         if (!group) return;
         const url = group.getAttribute("filter");

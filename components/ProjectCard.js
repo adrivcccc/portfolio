@@ -1,7 +1,14 @@
 import Link from "next/link";
+import { numberEmbossMarkup } from "./numberMark";
 
-export default function ProjectCard({ project }) {
+export default function ProjectCard({ project, index }) {
   const href = `/projects/${project.id}`;
+  const digit = numberEmbossMarkup(String(index + 1), {
+    id: `card-num-${project.id}`,
+    pad: 6,
+    gap: 8,
+    decorative: true,
+  });
 
   return (
     <article className="project-card">
@@ -26,11 +33,13 @@ export default function ProjectCard({ project }) {
           <img className="card-figure" src={project.icon} alt={project.iconAlt} />
         ) : null}
       </Link>
-      <p className="card-meta">
-        <Link href={href}>
-          {project.role} · {project.dates}
-        </Link>
-      </p>
+      <Link href={href} className="card-caption">
+        <span className="card-index" dangerouslySetInnerHTML={{ __html: digit }} />
+        <span className="card-lines">
+          <span className="card-name">{project.title}</span>
+          <span className="card-role">{project.role}</span>
+        </span>
+      </Link>
     </article>
   );
 }

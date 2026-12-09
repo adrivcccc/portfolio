@@ -11,8 +11,8 @@ export default function ProjectsPage() {
     <main className="page page-projects">
       <Header current="projects" />
       <section className="gallery" aria-label="Projects">
-        {projects.map((project) => (
-          <ProjectCard key={project.id} project={project} />
+        {projects.map((project, index) => (
+          <ProjectCard key={project.id} project={project} index={index} />
         ))}
       </section>
     </main>

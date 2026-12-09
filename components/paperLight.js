@@ -45,3 +45,10 @@ export function embossLightScale() {
     ambient.intensity;
   return 0.5 / flat;
 }
+
+/** Keep a flat face at mid gray when the key moves. Only the slopes should change. */
+export function embossBodyIntercept(keyElevation, kdKey, kdFill, fillElevation, ambient, gain) {
+  const facing = (deg) => Math.max(0, Math.sin((deg * Math.PI) / 180));
+  const flat = kdKey * facing(keyElevation) + kdFill * facing(fillElevation) + ambient;
+  return 0.5 - gain * flat;
+}
